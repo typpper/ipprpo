@@ -82,7 +82,7 @@ public class Main {
             return;
         }
 
-        boolean ok = false;
+        boolean ok = successfulRentals == config.getMaxActiveRentals() && limitTriggered;
         if (ok) {
             LOG.info("SMOKE_TEST_SUCCESS");
             System.exit(0);
