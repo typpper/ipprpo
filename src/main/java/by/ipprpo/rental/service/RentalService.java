@@ -91,7 +91,7 @@ public class RentalService {
                 metrics.incrementBicycleRentalErrors();
                 LOG.warn("Otkaz: Klient {}  uzhe imeet aktivnuy arendu (zaprecheno v okruchzenii {})",
                         customer.getName(), config.getEnvironment());
-                throw new IllegalStateException("Klient ushe imeet activnuyu arendu");
+                throw new IllegalStateException("Klient uzhe imeet aktivnuy arendu");
             }
         }
 
