@@ -62,7 +62,7 @@ public class RentalService {
             metrics.incrementErrorOperations();
             metrics.incrementBicycleRentalErrors();
             LOG.warn("Otkaz: velosiped {} nahoditsya na obsluzchyvanii", bicycle.getModel());
-            throw new IllegalStateException("Velosiped nahoditsya na obsluzchyvanii");
+            throw new IllegalStateException("Velosiped nahoditsya na obsluchzivanii");
         }
 
         Optional<Rental> activeRental = rentalRepository.findActiveByBicycle(bicycle);
@@ -77,9 +77,9 @@ public class RentalService {
         if (activeCount >= config.getMaxActiveRentals()) {
             metrics.incrementErrorOperations();
             metrics.incrementRentalLimitExceeded();
-            LOG.warn("Otkaz: dostignut limit aktivnyh arend {} (tekuchee: {})",
+            LOG.warn("Otkaz: Dostignut limit aktivnyh arend {} (tekuchee: {})",
                     config.getMaxActiveRentals(), activeCount);
-            throw new IllegalStateException("Dostignut limit activnyh arend: " + config.getMaxActiveRentals());
+            throw new IllegalStateException("Dostignut limit aktivnyh arend: " + config.getMaxActiveRentals());
         }
 
         if (!config.isAllowMultiplePerCustomer()) {
@@ -89,7 +89,7 @@ public class RentalService {
             if (customerActive > 0) {
                 metrics.incrementErrorOperations();
                 metrics.incrementBicycleRentalErrors();
-                LOG.warn("Otkaz: klient {} ushe imeet aktivnuyu arendu (zaprecheno v okruchzenii {})",
+                LOG.warn("Otkaz: Klient {}  uzhe imeet aktivnuy arendu (zaprecheno v okruchzenii {})",
                         customer.getName(), config.getEnvironment());
                 throw new IllegalStateException("Klient ushe imeet activnuyu arendu");
             }
@@ -126,7 +126,7 @@ public class RentalService {
         if (!rental.isActive()) {
             metrics.incrementErrorOperations();
             LOG.warn("Otkaz: arenda {} uche zaverchena", rental.getId());
-            throw new IllegalStateException("Arenda uche zaverchena");
+            throw new IllegalStateException("Arenda uzhe zavershena");
         }
         rental.setEndTime(LocalDateTime.now());
         rental.getBicycle().setStatus(BicycleStatus.AVAILABLE);
