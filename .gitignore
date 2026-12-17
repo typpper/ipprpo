@@ -15,3 +15,5 @@ Thumbs.db
 config/local-secrets.properties
 *.secret
 .env
+
+verify.log

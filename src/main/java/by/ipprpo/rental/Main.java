@@ -9,40 +9,86 @@ import by.ipprpo.rental.repository.InMemoryRentalRepository;
 import by.ipprpo.rental.repository.RentalRepository;
 import by.ipprpo.rental.service.RentalService;
 import com.sun.net.httpserver.HttpServer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Executors;
 
 /**
- * Точка входа приложения аренды велосипедов.
+ * Точка входа приложения аренды велосипедов и smoke-теста развёртывания.
  */
 public class Main {
 
+    private static final Logger LOG = LoggerFactory.getLogger(Main.class);
+
     /**
-     * Запускает приложение с конфигурацией из -Dapp.config или APP_CONFIG.
+     * Запускает демонстрационный сценарий. С аргументом --metrics-server
+     * дополнительно поднимает HTTP-сервер метрик Prometheus.
      *
      * @param args аргументы командной строки
      * @throws IOException при ошибке запуска HTTP-сервера метрик
      */
     public static void main(String[] args) throws IOException {
         ApplicationConfig config = ApplicationConfig.load();
-        MetricsConfig metrics = new MetricsConfig();
+
+        LOG.info("DEPLOY_ENV={}", config.getEnvironment());
+        LOG.info("DEPLOY_LIMIT={}", config.getMaxActiveRentals());
+        LOG.info("DEPLOY_ALLOW_MULTIPLE={}", config.isAllowMultiplePerCustomer());
+        LOG.info("DEPLOY_METRICS_PORT={}", config.getMetricsPort());
+        LOG.info("DEPLOY_SECRET_CONFIGURED={}", config.hasSecretToken());
+
         RentalRepository repository = new InMemoryRentalRepository();
-        RentalService rentalService = new RentalService(repository, metrics, config);
+        MetricsConfig metrics = new MetricsConfig();
+        RentalService service = new RentalService(repository, metrics, config);
 
-        startMetricsServer(metrics, config.getMetricsPort());
+        int totalBikes = config.getMaxActiveRentals() + 1;
+        List<Bicycle> bikes = new ArrayList<>();
+        for (int i = 1; i <= totalBikes; i++) {
+            bikes.add(new Bicycle(100 + i, "Stels-" + i, BicycleStatus.AVAILABLE));
+        }
+        long available = bikes.stream()
+                .filter(b -> b.getStatus() == BicycleStatus.AVAILABLE)
+                .count();
+        LOG.info("AVAILABLE_BIKES={}", available);
 
-        Customer customer = new Customer(1, "Ivan");
-        for (int i = 1; i <= config.getMaxActiveRentals() + 1; i++) {
-            Bicycle bike = new Bicycle(100 + i, "Stels-" + i, BicycleStatus.AVAILABLE);
-            try {
-                rentalService.createRental(customer, bike);
-                System.out.println("Arenda sozdana: " + bike.getModel());
-            } catch (IllegalStateException e) {
-                System.out.println("Otkaz dlya " + bike.getModel() + ": " + e.getMessage());
-            }
+        int successfulRentals = 0;
+        for (int i = 0; i < config.getMaxActiveRentals(); i++) {
+            Customer customer = new Customer(i + 1, "Customer-" + (i + 1));
+            service.createRental(customer, bikes.get(i));
+            successfulRentals++;
+        }
+        LOG.info("SUCCESSFUL_RENTALS={}", successfulRentals);
+
+        boolean limitTriggered = false;
+        Customer extraCustomer = new Customer(999, "ExtraCustomer");
+        Bicycle extraBike = bikes.get(config.getMaxActiveRentals());
+        try {
+            service.createRental(extraCustomer, extraBike);
+        } catch (IllegalStateException e) {
+            limitTriggered = true;
+            LOG.warn("Expected limit rejection: {}", e.getMessage());
+            LOG.info("LIMIT_REJECTION_TRIGGERED=true");
+            LOG.info("LIMIT_REJECTION_MESSAGE={}", e.getMessage());
+        }
+
+        if (args.length > 0 && "--metrics-server".equals(args[0])) {
+            startMetricsServer(metrics, config.getMetricsPort());
+            LOG.info("METRICS_SERVER_STARTED port={}", config.getMetricsPort());
+            return;
+        }
+
+        boolean ok = successfulRentals == config.getMaxActiveRentals() && limitTriggered;
+        if (ok) {
+            LOG.info("SMOKE_TEST_SUCCESS");
+            System.exit(0);
+        } else {
+            LOG.error("SMOKE_TEST_FAILED");
+            System.exit(1);
         }
     }
 
@@ -50,7 +96,8 @@ public class Main {
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/metrics", httpExchange -> {
             String response = metrics.getRegistry().scrape();
-            httpExchange.getResponseHeaders().set("Content-Type", "text/plain; version=0.0.4; charset=utf-8");
+            httpExchange.getResponseHeaders()
+                    .set("Content-Type", "text/plain; version=0.0.4; charset=utf-8");
             httpExchange.sendResponseHeaders(200, response.getBytes().length);
             try (OutputStream os = httpExchange.getResponseBody()) {
                 os.write(response.getBytes());
@@ -58,6 +105,5 @@ public class Main {
         });
         server.setExecutor(Executors.newSingleThreadExecutor());
         server.start();
-        System.out.println("Сервер метрик запущен на http://localhost:" + port + "/metrics");
     }
 }
