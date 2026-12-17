@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: 'bicycle-rental-app'
+    fallback_scrape_protocol: PrometheusText0.0.4
+    static_configs:
+      - targets: ['host.docker.internal:8085']

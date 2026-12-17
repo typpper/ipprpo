@@ -10,3 +10,8 @@ target/
 # OS
 .DS_Store
 Thumbs.db
+
+# Локальные секреты (не коммитим!)
+config/local-secrets.properties
+*.secret
+.env
