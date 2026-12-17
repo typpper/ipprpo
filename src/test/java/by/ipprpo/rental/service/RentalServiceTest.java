@@ -94,7 +94,7 @@ class RentalServiceTest {
         Customer c1 = new Customer(1, "Klient 1");
         testService.createRental(c1, new Bicycle(301, "B1", BicycleStatus.AVAILABLE));
         IllegalStateException e = assertThrows(IllegalStateException.class,
-                () -> testService.createRental(c1, new Bicycle(302, "B2", BicycleStatus.MAINTENANCE)));
+                () -> testService.createRental(c1, new Bicycle(302, "B2", BicycleStatus.AVAILABLE)));
         assertEquals("Klient uzhe imeet aktivnuy arendu", e.getMessage());
     }
 }
