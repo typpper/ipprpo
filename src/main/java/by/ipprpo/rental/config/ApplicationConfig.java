@@ -33,9 +33,7 @@ public class ApplicationConfig {
     private final int metricsPort;
     private final String secretToken;
 
-    /**
-     * Создаёт конфигурацию из уже проверенных значений.
-     */
+
     public ApplicationConfig(String environment,
                              int maxActiveRentals,
                              boolean allowMultiplePerCustomer,
@@ -48,13 +46,6 @@ public class ApplicationConfig {
         this.secretToken = secretToken;
     }
 
-    /**
-     * Загружает конфигурацию по пути из системного свойства {@code app.config}
-     * или переменной окружения {@code APP_CONFIG}.
-     * Приоритет: системное свойство выше переменной окружения.
-     *
-     * @return загруженная и проверенная конфигурация
-     */
     public static ApplicationConfig load() {
         String configPath = System.getProperty("app.config");
         if (configPath == null || configPath.isBlank()) {
@@ -67,13 +58,6 @@ public class ApplicationConfig {
         return loadFromFile(Path.of(configPath), System.getenv());
     }
 
-    /**
-     * Загружает конфигурацию из указанного файла с переданным окружением (для тестов).
-     *
-     * @param configPath путь к .properties файлу
-     * @param env        переменные окружения (может быть null)
-     * @return загруженная и проверенная конфигурация
-     */
     public static ApplicationConfig loadFromFile(Path configPath, Map<String, String> env) {
         if (!Files.exists(configPath)) {
             throw new ConfigurationException("Fail konfiguracii ne naiden: " + configPath.toAbsolutePath());

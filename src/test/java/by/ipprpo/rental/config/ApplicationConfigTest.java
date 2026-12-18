@@ -55,13 +55,12 @@ class ApplicationConfigTest {
     @Test
     void testTestEnvironmentRequiresSecret() throws IOException {
         Path file = writeProps("app.environment=test\nrental.max.active.limit=2\n"
-                + "rental.allow.multiple.per.customer=false\nmetrics.port=8086\n");
+                + "rental.a\nllow.multiple.per.customer=false\nmetrics.port=8086\n");
         assertThrows(ConfigurationException.class, () -> ApplicationConfig.loadFromFile(file, Map.of()));
         ApplicationConfig withSecret = ApplicationConfig.loadFromFile(file,
                 Map.of("APP_SECRET_TOKEN", "jenkins-secret-token"));
         assertTrue(withSecret.hasSecretToken());
     }
-
     @Test
     void testNonExistentFile() {
         Path missing = tempDir.resolve("missing.properties");

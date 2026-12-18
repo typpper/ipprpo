@@ -19,20 +19,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 
-/**
- * Точка входа приложения аренды велосипедов и smoke-теста развёртывания.
- */
+
 public class Main {
 
     private static final Logger LOG = LoggerFactory.getLogger(Main.class);
 
-    /**
-     * Запускает демонстрационный сценарий. С аргументом --metrics-server
-     * дополнительно поднимает HTTP-сервер метрик Prometheus.
-     *
-     * @param args аргументы командной строки
-     * @throws IOException при ошибке запуска HTTP-сервера метрик
-     */
+
     public static void main(String[] args) throws IOException {
         ApplicationConfig config = ApplicationConfig.load();
 

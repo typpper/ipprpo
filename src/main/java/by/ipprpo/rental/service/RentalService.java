@@ -113,12 +113,7 @@ public class RentalService {
         }
     }
 
-    /**
-     * Возвращает велосипед и закрывает активную аренду.
-     *
-     * @param rental аренда для завершения
-     * @throws IllegalStateException если аренда уже завершена
-     */
+
     public void returnBicycle(Rental rental) {
         metrics.incrementTotalOperations();
         LOG.info("Zapros na vozvrat velosipeda: id={}", rental.getId());
